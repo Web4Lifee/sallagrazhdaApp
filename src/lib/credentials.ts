@@ -7,19 +7,33 @@ const TOKEN_KEY = 'session-token';
 /** Older versions saved a server address chosen on the login screen under this key. */
 const LEGACY_SERVER_KEY = 'server-url';
 
+/** True when the web app was opened from its Home Screen icon (installed), not in a browser tab. */
+function isInstalledWebApp(): boolean {
+  const navigatorStandalone = (globalThis.navigator as { standalone?: boolean } | undefined)?.standalone;
+  return navigatorStandalone === true || globalThis.matchMedia?.('(display-mode: standalone)').matches === true;
+}
+
+/**
+ * Web has no secure storage. In a browser tab the token goes in session storage, which is cleared
+ * when the tab closes. The installed Home Screen web app keeps it in local storage so it stays
+ * logged in between launches; on iPhone that storage is separate from Safari's. Logging out clears it.
+ */
+function webTokenStorage(): Storage | undefined {
+  return isInstalledWebApp() ? globalThis.localStorage : globalThis.sessionStorage;
+}
+
 /**
  * The login token lives in the phone's secure storage (Keychain / Android Keystore), never in
- * plain AsyncStorage. The web build (used for development) has no secure storage, so it falls
- * back to the browser's session storage, which is cleared when the tab closes.
+ * plain AsyncStorage. See webTokenStorage for the web build.
  */
 export async function loadToken(): Promise<string | null> {
-  if (Platform.OS === 'web') return globalThis.sessionStorage?.getItem(TOKEN_KEY) ?? null;
+  if (Platform.OS === 'web') return webTokenStorage()?.getItem(TOKEN_KEY) ?? null;
   return SecureStore.getItemAsync(TOKEN_KEY);
 }
 
 export async function saveToken(token: string): Promise<void> {
   if (Platform.OS === 'web') {
-    globalThis.sessionStorage?.setItem(TOKEN_KEY, token);
+    webTokenStorage()?.setItem(TOKEN_KEY, token);
     return;
   }
   await SecureStore.setItemAsync(TOKEN_KEY, token, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
@@ -28,6 +42,7 @@ export async function saveToken(token: string): Promise<void> {
 export async function clearToken(): Promise<void> {
   if (Platform.OS === 'web') {
     globalThis.sessionStorage?.removeItem(TOKEN_KEY);
+    globalThis.localStorage?.removeItem(TOKEN_KEY);
     return;
   }
   await SecureStore.deleteItemAsync(TOKEN_KEY);

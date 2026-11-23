@@ -1,0 +1,49 @@
+# Builds an UNSIGNED iOS .ipa on EAS (no Apple Developer membership needed).
+# The .ipa cannot be installed as-is: sign it on your computer with a free Apple ID
+# (e.g. Sideloadly or AltStore). Apps signed with a free Apple ID expire after 7 days.
+# Run with: npx eas-cli@latest build -p ios -e ios-unsigned
+build:
+  name: Unsigned iOS IPA
+  steps:
+    - eas/checkout
+    - eas/install_node_modules
+    - eas/resolve_build_config
+    - eas/prebuild
+    - run:
+        name: Install pods
+        working_directory: ./ios
+        command: pod install
+    - run:
+        name: Archive without code signing
+        working_directory: ./ios
+        command: |
+          set -eo pipefail
+          WORKSPACE=$(ls -d *.xcworkspace | head -n 1)
+          SCHEME="${WORKSPACE%.xcworkspace}"
+          echo "Archiving scheme $SCHEME from $WORKSPACE"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            archive
+    - run:
+        name: Package .ipa
+        working_directory: ./ios/build
+        command: |
+          set -eo pipefail
+          rm -rf Payload
+          mkdir Payload
+          cp -R App.xcarchive/Products/Applications/*.app Payload/
+          zip -qry sallagrazhdaApp-unsigned.ipa Payload
+          ls -lh sallagrazhdaApp-unsigned.ipa
+    - eas/upload_artifact:
+        name: Upload .ipa
+        inputs:
+          type: application-archive
+          path: ios/build/sallagrazhdaApp-unsigned.ipa

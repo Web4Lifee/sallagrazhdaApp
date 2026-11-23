@@ -8,7 +8,8 @@
     "scheme": "sallagrazhdaapp",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.florii.sallagrazhdaapp"
     },
     "android": {
       "adaptiveIcon": {
@@ -38,6 +39,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "da6dc3da-0401-4017-98f7-313a04e5789e"
+      }
+    },
+    "owner": "florii"
   }
 }

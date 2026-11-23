@@ -1,0 +1,13 @@
+{
+  "cli": {
+    "appVersionSource": "local"
+  },
+  "build": {
+    "ios-unsigned": {
+      "ios": {
+        "withoutCredentials": true,
+        "config": "ios-unsigned-ipa.yml"
+      }
+    }
+  }
+}
