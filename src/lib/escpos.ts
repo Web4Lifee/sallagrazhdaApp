@@ -120,6 +120,15 @@ class Builder {
     for (const l of wrap(clean(text), cols)) this.line(l);
     return this;
   }
+  /**
+   * Text in the printer's small font (Font B, 9×17 dots instead of 12×24), wrapped to its wider
+   * line: 42 characters on 58 mm paper, 64 on 80 mm.
+   */
+  small(text: string) {
+    this.raw(ESC, 0x4d, 1);
+    this.para(text, Math.floor((this.cols * 12) / 9));
+    return this.raw(ESC, 0x4d, 0);
+  }
   separator() {
     return this.line('-'.repeat(this.cols));
   }
@@ -175,7 +184,8 @@ export function receiptEscPos(ticket: Ticket, person: Person, settings: Settings
   b.strong(true).line(type).strong(false);
   if (ticket.reasons.length) b.space(14);
   for (const r of ticket.reasons) b.para(`- ${r}`);
-  if (ticket.note) b.space(16).para(`Shënim: ${ticket.note}`);
+  // The note is the least important part: the small font.
+  if (ticket.note) b.space(16).small(`Shënim: ${ticket.note}`);
   b.separator();
   if (extra > 0) {
     b.pair('Tarifa', formatMoney(ticket.due ?? 0));
