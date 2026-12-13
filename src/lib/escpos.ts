@@ -173,15 +173,16 @@ export function receiptEscPos(ticket: Ticket, person: Person, settings: Settings
   b.separator();
   // The kind of payment in bold, a little apart from its reasons.
   b.strong(true).line(type).strong(false);
-  if (ticket.reasons.length) b.space(24);
+  if (ticket.reasons.length) b.space(14);
   for (const r of ticket.reasons) b.para(`- ${r}`);
-  if (ticket.note) b.space(6).para(`Shënim: ${ticket.note}`);
+  if (ticket.note) b.space(16).para(`Shënim: ${ticket.note}`);
   b.separator();
   if (extra > 0) {
     b.pair('Tarifa', formatMoney(ticket.due ?? 0));
     b.pair('Shtesë', formatMoney(extra));
   }
-  b.strong(true).size(1, 2).pair(paid ? 'Shuma' : "Për t'u paguar", formatMoney(ticket.amount));
+  // The total stands a little apart from everything above it.
+  b.space(16).strong(true).size(1, 2).pair(paid ? 'Shuma' : "Për t'u paguar", formatMoney(ticket.amount));
   b.size(1, 1).strong(false);
   b.separator();
   b.pair('Pranoi', settings.adminName);

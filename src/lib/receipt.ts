@@ -26,12 +26,13 @@ function receiptCss(width: number, root: string): string {
   ${s('.b')} { font-weight: 700; }
   ${s('.org')} { font-size: ${base + 1.5}pt; font-weight: 700; line-height: 1.25; }
   ${s('.title')} { margin-top: 2.5mm; }
-  ${s('.type')} { font-weight: 700; margin-bottom: 3mm; }
+  ${s('.type')} { font-weight: 700; margin-bottom: 1.8mm; }
+  ${s('.note')} { margin-top: 2mm; }
   ${s('.sep')} { border-top: 1px dashed #000; margin: 2.2mm 0; }
   ${s('.row')} { display: flex; justify-content: space-between; gap: 2mm; }
   ${s('.row span:last-child')} { text-align: right; }
   ${s('.muted')} { font-size: ${base - 1}pt; }
-  ${s('.total')} { font-size: ${base + 4}pt; font-weight: 700; }`;
+  ${s('.total')} { font-size: ${base + 4}pt; font-weight: 700; margin-top: 2mm; }`;
 }
 
 function receiptBody(ticket: Ticket, person: Person, settings: Settings, seasonLabel: string): string {
@@ -55,7 +56,7 @@ function receiptBody(ticket: Ticket, person: Person, settings: Settings, seasonL
   <div class="sep"></div>
   <div class="type">${type}</div>
   ${ticket.reasons.map((r) => `<div>- ${esc(r)}</div>`).join('')}
-  ${ticket.note ? `<div class="muted" style="margin-top:1.5mm">Shënim: ${esc(ticket.note)}</div>` : ''}
+  ${ticket.note ? `<div class="muted note">Shënim: ${esc(ticket.note)}</div>` : ''}
   <div class="sep"></div>
   ${extra > 0 ? `<div class="row muted"><span>Tarifa</span><span>${formatMoney(ticket.due ?? 0)}</span></div><div class="row muted"><span>Shtesë</span><span>${formatMoney(extra)}</span></div>` : ''}
   <div class="row total"><span>${paid ? 'Shuma' : 'Për t\'u paguar'}</span><span>${formatMoney(ticket.amount)}</span></div>
