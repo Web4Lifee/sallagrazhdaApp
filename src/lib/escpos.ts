@@ -1,16 +1,23 @@
 import { formalName, formatMoney, formatNumericDateTime, receiptNumber, receiptTitleLines } from './format';
+import { type Bitmap, textBitmap } from './rasterText';
 import type { Person, Settings, Ticket } from './types';
 
 /**
  * The receipt as ESC/POS commands, the language of thermal receipt printers (e.g. GOOJPRT MPT-II).
  * Sent as text in the printer's own font, so a receipt is about 1 KB and prints in a second or two
- * over Bluetooth (a picture of it would be ~40 KB).
+ * over Bluetooth (a picture of all of it would be ~40 KB). Only the note is a small picture, because
+ * the printer's font has one size.
  */
 
 const ESC = 0x1b;
 const GS = 0x1d;
 const FS = 0x1c;
 const LF = 0x0a;
+
+/** Height of the note's letters in printer dots (8 dots = 1 mm); the printer's own font is 24. */
+const SMALL_TEXT_DOTS = 16;
+/** Rows per picture command, so printers with a small memory keep up. */
+const IMAGE_BAND = 48;
 
 /**
  * Code page 850 (Western Europe), bytes 0x80–0xFF. It has ë, Ë, ç and Ç; the printer's default
@@ -120,14 +127,28 @@ class Builder {
     for (const l of wrap(clean(text), cols)) this.line(l);
     return this;
   }
+  /** A black-and-white picture (GS v 0), printed from the left edge. */
+  image(bitmap: Bitmap) {
+    const { widthBytes, height, data } = bitmap;
+    for (let y = 0; y < height; y += IMAGE_BAND) {
+      const rows = Math.min(IMAGE_BAND, height - y);
+      this.raw(GS, 0x76, 0x30, 0, widthBytes & 0xff, widthBytes >> 8, rows & 0xff, rows >> 8);
+      this.bytes.push(...data.subarray(y * widthBytes, (y + rows) * widthBytes));
+    }
+    return this;
+  }
   /**
-   * Text in the printer's small font (Font B, 9×17 dots instead of 12×24), wrapped to its wider
-   * line: 42 characters on 58 mm paper, 64 on 80 mm.
+   * Text much smaller than the printer's font, drawn as a picture (every printer prints those). Where
+   * it can't be drawn, the printer's small font B instead, if it has one (ESC ! and ESC M both ask for
+   * it; printers know one or the other).
    */
   small(text: string) {
-    this.raw(ESC, 0x4d, 1);
+    // The paper is 12 dots per character of the normal font wide: 384 dots on 58 mm, 576 on 80 mm.
+    const bitmap = textBitmap(clean(text), this.cols * 12, SMALL_TEXT_DOTS);
+    if (bitmap) return this.image(bitmap);
+    this.raw(ESC, 0x21, 1, ESC, 0x4d, 1);
     this.para(text, Math.floor((this.cols * 12) / 9));
-    return this.raw(ESC, 0x4d, 0);
+    return this.raw(ESC, 0x21, 0, ESC, 0x4d, 0).bold(this.isBold);
   }
   separator() {
     return this.line('-'.repeat(this.cols));
