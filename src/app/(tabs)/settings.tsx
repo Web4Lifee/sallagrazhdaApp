@@ -1,10 +1,17 @@
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { AppText, Button, Card, Chip, IconButton } from '@/components/ui';
 import { colors, font, radius, space, TAB_BAR_SPACE } from '@/constants/theme';
+import {
+  bluetoothPrintingSupported,
+  connectPrinter,
+  forgetPrinter,
+  savedPrinterName,
+  subscribeSavedPrinter,
+} from '@/lib/bluetoothPrinter';
 import { formatDate, formatDateTime, formatMoney, MONTHS, parseAmount } from '@/lib/format';
 import { confirm, haptic, notify } from '@/lib/platform';
 import { printReceipt } from '@/lib/receipt';
@@ -253,11 +260,14 @@ export default function SettingsScreen() {
               );
             })}
           </View>
+          {Platform.OS === 'web' ? <BluetoothPrinter /> : null}
           <Button label="Printo një fletëpagesë prove" icon="print" variant="secondary" loading={printing} onPress={testPrint} />
-          <AppText variant="caption">
-            Printimi bëhet përmes shërbimit të printimit të telefonit. Për printer termal me Bluetooth në Android, instaloni aplikacionin e
-            shërbimit të printerit (p.sh. RawBT).
-          </AppText>
+          {Platform.OS === 'web' ? null : (
+            <AppText variant="caption">
+              Printimi bëhet përmes shërbimit të printimit të telefonit. Për printer termal me Bluetooth në Android, instaloni aplikacionin e
+              shërbimit të printerit (p.sh. RawBT).
+            </AppText>
+          )}
         </Section>
 
         {/* Account */}
@@ -392,6 +402,62 @@ function NumberSetting({
         <Text style={styles.numberEuro}>€</Text>
       </View>
     </View>
+  );
+}
+
+/** Web: the Bluetooth thermal printer this device prints to (Chrome, or Bluefy on iPhone). */
+function BluetoothPrinter() {
+  const name = useSyncExternalStore(subscribeSavedPrinter, savedPrinterName, () => null);
+  const [busy, setBusy] = useState(false);
+
+  if (!bluetoothPrintingSupported()) {
+    return (
+      <AppText variant="caption">
+        Për printer termal me Bluetooth në iPhone, hapeni aplikacionin në Bluefy (falas në App Store) dhe lidhni printerin këtu. Në Android
+        përdorni Chrome. Pa printer Bluetooth, printimi bëhet përmes dialogut të printimit.
+      </AppText>
+    );
+  }
+
+  const connect = async () => {
+    setBusy(true);
+    try {
+      if (await connectPrinter()) haptic.success();
+    } catch (e) {
+      notify('Printeri nuk u lidh', e instanceof Error ? e.message : undefined);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+
+  if (!name) {
+    return (
+      <>
+        <Button label="Lidh printerin me Bluetooth" icon="print" loading={busy} onPress={connect} />
+        <AppText variant="caption">Ndizni printerin dhe zgjidheni nga lista. Nuk ka nevojë ta lidhni te cilësimet e Bluetooth.</AppText>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <View style={styles.settingRow}>
+        <View style={styles.seasonIcon}>
+          <Icon name="print" size={22} color={colors.primary} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <AppText variant="bodyStrong" numberOfLines={1}>
+            {name}
+          </AppText>
+          <AppText variant="caption">Printeri Bluetooth</AppText>
+        </View>
+        <Button label="Hiqe" variant="ghost" onPress={forgetPrinter} />
+      </View>
+      <AppText variant="caption">
+        Fletëpagesat printohen direkt në këtë printer. Pasi hapni aplikacionin, në printimin e parë zgjidhni printerin një herë nga lista.
+      </AppText>
+    </>
   );
 }
 

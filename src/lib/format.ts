@@ -45,6 +45,13 @@ export function formatDateTime(iso: string | Date): string {
   return `${formatDate(iso)}, ${formatTime(iso)}`;
 }
 
+/** "13.12.2026 13:54", as printed on receipts. */
+export function formatNumericDateTime(iso: string | Date): string {
+  const d = typeof iso === 'string' ? new Date(iso) : iso;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${formatTime(d)}`;
+}
+
 /** "Sot", "Dje", "para 3 ditësh" or a date. */
 export function formatRelative(iso: string, now = new Date()): string {
   const d = new Date(iso);

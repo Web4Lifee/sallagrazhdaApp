@@ -14,12 +14,21 @@ function isInstalledWebApp(): boolean {
 }
 
 /**
+ * A Bluetooth browser app on iPhone, such as Bluefy, used to reach the receipt printer (Safari
+ * can't). Like the Home Screen app it is an app on the person's own phone with its own storage.
+ */
+function isIphoneBluetoothApp(): boolean {
+  const nav = globalThis.navigator as (Navigator & { bluetooth?: unknown }) | undefined;
+  return nav?.bluetooth !== undefined && /iPhone|iPad|iPod/.test(nav.userAgent);
+}
+
+/**
  * Web has no secure storage. In a browser tab the token goes in session storage, which is cleared
- * when the tab closes. The installed Home Screen web app keeps it in local storage so it stays
- * logged in between launches; on iPhone that storage is separate from Safari's. Logging out clears it.
+ * when the tab closes. The installed Home Screen web app (and Bluefy) keep it in local storage so it
+ * stays logged in between launches; on iPhone that storage is separate from Safari's. Logging out clears it.
  */
 function webTokenStorage(): Storage | undefined {
-  return isInstalledWebApp() ? globalThis.localStorage : globalThis.sessionStorage;
+  return isInstalledWebApp() || isIphoneBluetoothApp() ? globalThis.localStorage : globalThis.sessionStorage;
 }
 
 /**
