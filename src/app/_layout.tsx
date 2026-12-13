@@ -57,6 +57,7 @@ export default function RootLayout() {
           <Stack.Screen name="person/new" options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="person/[id]" />
           <Stack.Screen name="ticket/[id]" />
+          <Stack.Screen name="export" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="login" />

@@ -44,6 +44,7 @@ const ICONS = {
   sync: { ios: 'arrow.triangle.2.circlepath', android: 'sync', web: 'sync' },
   sparkles: { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' },
   note: { ios: 'text.alignleft', android: 'notes', web: 'notes' },
+  download: { ios: 'square.and.arrow.down', android: 'download', web: 'download' },
 } satisfies Record<string, SymbolName>;
 
 export type IconName = keyof typeof ICONS;

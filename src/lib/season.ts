@@ -1,5 +1,5 @@
 import { MONTHS, MONTHS_SHORT } from './format';
-import type { SeasonRecord, Settings } from './types';
+import type { SeasonRecord, Settings, Ticket } from './types';
 
 /** Old date-based season of a date (used only to migrate data from the first version). */
 export function seasonOf(date: Date, startMonth: number): number {
@@ -52,4 +52,53 @@ export function seasonRange(season: number, startMonth: number, nextStartMonth =
 /** "1 Tetor 2027" */
 export function seasonStartLabel(season: number, startMonth: number): string {
   return `1 ${MONTHS[startMonth]} ${season}`;
+}
+
+/**
+ * Whether `year` may become the current season (the "Ndrysho sezonin" card): any earlier season,
+ * or the next one, as long as the season after it hasn't begun yet. Otherwise the server would start
+ * that one again automatically within the hour. Same rule as the server.
+ */
+export function canBecomeCurrent(year: number, currentYear: number, startMonth: number, now: Date): boolean {
+  return year !== currentYear && year <= currentYear + 1 && seasonStart(year + 1, startMonth) > now;
+}
+
+export type SeasonRollback = {
+  /** Unpaid yearly tickets of the undone seasons, and unpaid ones a paid yearly ticket replaces. */
+  deleteIds: string[];
+  /** Tickets that move to the target season as they are. */
+  moveIds: string[];
+  /** Paid yearly tickets of people who already paid the target season's fee: kept as extra payments. */
+  asPaymentIds: string[];
+};
+
+/**
+ * What happens to the tickets when the seasons after `target` are undone (same as the server).
+ * Unpaid yearly tickets of those seasons are deleted; everything paid moves to `target`.
+ * A paid yearly ticket replaces the person's unpaid one in `target`. If they already paid
+ * `target`'s fee too, the second payment is kept as an extra payment so no money disappears.
+ */
+export function planSeasonRollback(tickets: Ticket[], target: number): SeasonRollback {
+  const plan: SeasonRollback = { deleteIds: [], moveIds: [], asPaymentIds: [] };
+  const annual = new Map<string, Ticket>();
+  for (const t of tickets) if (t.kind === 'annual' && t.season === target) annual.set(t.personId, t);
+
+  const later = tickets.filter((t) => t.season > target).sort((a, b) => a.season - b.season);
+  for (const t of later) {
+    if (t.kind === 'payment') {
+      plan.moveIds.push(t.id);
+    } else if (t.status === 'unpaid') {
+      plan.deleteIds.push(t.id);
+    } else {
+      const existing = annual.get(t.personId);
+      if (existing?.status === 'paid') {
+        plan.asPaymentIds.push(t.id);
+      } else {
+        if (existing) plan.deleteIds.push(existing.id);
+        annual.set(t.personId, t);
+        plan.moveIds.push(t.id);
+      }
+    }
+  }
+  return plan;
 }

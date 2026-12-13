@@ -17,6 +17,16 @@ export type Snapshot = {
   dismissedAnnual: string[];
 };
 
+export type SeasonChange = {
+  season: SeasonRecord;
+  /** Unpaid yearly tickets created for the new current season. */
+  createdTickets: number;
+  /** Tickets of the undone seasons that now belong to the new current season. */
+  movedTickets: number;
+  /** Unpaid yearly tickets that were deleted. */
+  deletedTickets: number;
+};
+
 export type NewPaymentInput = {
   personId: string;
   amount: number;
@@ -129,6 +139,7 @@ export const api = {
 
   updateSettings: (patch: Partial<Settings>) => request<Settings>('PATCH', '/v1/settings', patch),
   startSeason: () => request<{ season: SeasonRecord; createdTickets: number }>('POST', '/v1/seasons/start'),
+  changeSeason: (year: number, from: number) => request<SeasonChange>('POST', '/v1/seasons/current', { year, from }),
 };
 
 /** A short Albanian explanation of what went wrong, for alerts. */

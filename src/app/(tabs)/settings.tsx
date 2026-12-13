@@ -1,8 +1,10 @@
+import { router } from 'expo-router';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { SeasonChangeSheet } from '@/components/SeasonChangeSheet';
 import { AppText, Button, Card, Chip, IconButton } from '@/components/ui';
 import { colors, font, radius, space, TAB_BAR_SPACE } from '@/constants/theme';
 import {
@@ -45,6 +47,7 @@ export default function SettingsScreen() {
 
   const [newReason, setNewReason] = useState('');
   const [printing, setPrinting] = useState(false);
+  const [changingSeason, setChangingSeason] = useState(false);
   const month = settings.seasonStartMonth;
   const info = useSeasonInfo();
   const current = info.current;
@@ -123,6 +126,23 @@ export default function SettingsScreen() {
             value={settings.organization}
             onCommit={(v) => save({ organization: v })}
           />
+          <Separator />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              haptic.tap();
+              router.push('/export');
+            }}
+            style={({ pressed }) => [styles.settingRow, pressed && { opacity: 0.7 }]}>
+            <View style={styles.seasonIcon}>
+              <Icon name="download" size={22} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText variant="bodyStrong">Shkarko të dhënat</AppText>
+              <AppText variant="caption">Personat dhe pagesat në skedarë CSV</AppText>
+            </View>
+            <Icon name="chevronRight" size={16} color={colors.textFaint} />
+          </Pressable>
         </Section>
 
         {/* Money */}
@@ -159,6 +179,12 @@ export default function SettingsScreen() {
               ) : null}
             </View>
           </View>
+          {current ? (
+            <>
+              <Button label="Ndrysho sezonin aktual" icon="edit" variant="secondary" onPress={() => setChangingSeason(true)} />
+              <SeasonChangeSheet visible={changingSeason} onClose={() => setChangingSeason(false)} />
+            </>
+          ) : null}
           <Separator />
 
           {/* Next season */}

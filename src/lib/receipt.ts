@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 import { bluetoothPrintingSupported, isMobileBrowser, printOverBluetooth, savedPrinterName } from './bluetoothPrinter';
 import { receiptEscPos } from './escpos';
-import { formalName, formatMoney, formatNumericDateTime, receiptNumber } from './format';
+import { formalName, formatMoney, formatNumericDateTime, receiptNumber, receiptTitleLines } from './format';
 import type { Person, Settings, Ticket } from './types';
 
 const esc = (s: string) =>
@@ -24,14 +24,14 @@ function receiptCss(width: number, root: string): string {
   ${root} { width: ${width}mm; background: #fff; padding: 3mm 3mm 8mm; font-family: 'Courier New', Courier, monospace; font-size: ${base}pt; color: #000; line-height: 1.35; }
   ${s('.c')} { text-align: center; }
   ${s('.b')} { font-weight: 700; }
-  ${s('.org')} { font-size: ${base + 2.5}pt; font-weight: 700; text-transform: uppercase; letter-spacing: .5pt; }
-  ${s('.title')} { font-size: ${base + 0.5}pt; letter-spacing: 2pt; margin-top: 1mm; }
+  ${s('.org')} { font-size: ${base + 1.5}pt; font-weight: 700; line-height: 1.25; }
+  ${s('.title')} { margin-top: 2.5mm; }
+  ${s('.type')} { font-weight: 700; margin-bottom: 3mm; }
   ${s('.sep')} { border-top: 1px dashed #000; margin: 2.2mm 0; }
   ${s('.row')} { display: flex; justify-content: space-between; gap: 2mm; }
   ${s('.row span:last-child')} { text-align: right; }
   ${s('.muted')} { font-size: ${base - 1}pt; }
-  ${s('.total')} { font-size: ${base + 5}pt; font-weight: 700; }
-  ${s('.stamp')} { display: inline-block; border: 2px solid #000; padding: .8mm 3mm; font-weight: 700; letter-spacing: 1.5pt; margin-top: 2mm; font-size: ${base + 1}pt; }`;
+  ${s('.total')} { font-size: ${base + 4}pt; font-weight: 700; }`;
 }
 
 function receiptBody(ticket: Ticket, person: Person, settings: Settings, seasonLabel: string): string {
@@ -40,23 +40,25 @@ function receiptBody(ticket: Ticket, person: Person, settings: Settings, seasonL
   const extra = ticket.kind === 'annual' && ticket.due && ticket.amount > ticket.due ? ticket.amount - ticket.due : 0;
 
   return `
-  <div class="c org">${esc(settings.organization)}</div>
-  <div class="c title">FLETËPAGESË</div>
+  ${receiptTitleLines(settings.organization)
+    .map((part) => `<div class="c org">${esc(part)}</div>`)
+    .join('')}
+  <div class="c title">Fletëpagesë</div>
   <div class="sep"></div>
-  <div class="row"><span>Nr.</span><span class="b">${receiptNumber(ticket.number)}</span></div>
+  ${ticket.number !== undefined ? `<div class="row"><span>Nr.</span><span class="b">${receiptNumber(ticket.number)}</span></div>` : ''}
   <div class="row"><span>Data</span><span>${formatNumericDateTime(ticket.paidAt ?? ticket.createdAt)}</span></div>
   <div class="row"><span>Sezoni</span><span>${esc(seasonLabel)}</span></div>
+  <div class="row"><span>Statusi</span><span>${paid ? 'Paguar' : 'Pa paguar'}</span></div>
   <div class="sep"></div>
   <div class="muted">Paguesi</div>
   <div class="b">${esc(formalName(person))}</div>
   <div class="sep"></div>
-  <div class="muted">${type}</div>
+  <div class="type">${type}</div>
   ${ticket.reasons.map((r) => `<div>- ${esc(r)}</div>`).join('')}
   ${ticket.note ? `<div class="muted" style="margin-top:1.5mm">Shënim: ${esc(ticket.note)}</div>` : ''}
   <div class="sep"></div>
   ${extra > 0 ? `<div class="row muted"><span>Tarifa</span><span>${formatMoney(ticket.due ?? 0)}</span></div><div class="row muted"><span>Shtesë</span><span>${formatMoney(extra)}</span></div>` : ''}
-  <div class="row total"><span>${paid ? 'TOTALI' : 'PËR T\'U PAGUAR'}</span><span>${formatMoney(ticket.amount)}</span></div>
-  <div class="c"><span class="stamp">${paid ? 'PAGUAR' : 'PA PAGUAR'}</span></div>
+  <div class="row total"><span>${paid ? 'Shuma' : 'Për t\'u paguar'}</span><span>${formatMoney(ticket.amount)}</span></div>
   <div class="sep"></div>
   <div class="row"><span>Pranoi</span><span>${esc(settings.adminName)}</span></div>
   <div class="c" style="margin-top:4mm">Faleminderit!</div>`;
@@ -83,7 +85,7 @@ export function receiptHtml(ticket: Ticket, person: Person, settings: Settings, 
 }
 
 function estimateHeightPt(ticket: Ticket, settings: Settings): number {
-  const lines = 22 + ticket.reasons.length + (ticket.note ? Math.ceil(ticket.note.length / 24) + 1 : 0);
+  const lines = 24 + ticket.reasons.length + (ticket.note ? Math.ceil(ticket.note.length / 24) + 1 : 0);
   const lineMm = settings.paperWidth === 58 ? 4.6 : 5.4;
   return Math.ceil((lines * lineMm + 20) * PT_PER_MM);
 }

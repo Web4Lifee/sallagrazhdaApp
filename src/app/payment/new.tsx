@@ -71,7 +71,7 @@ export default function NewPaymentScreen() {
         ticket: t,
         due: t.due ?? t.amount,
         title: `Tarifa vjetore ${info.label(t.season)}`,
-        sub: `Fletëpagesë e hapur ${receiptNumber(t.number)} · ${formatMoney(t.due ?? t.amount)}`,
+        sub: `${t.number ? `Fletëpagesë e hapur ${receiptNumber(t.number)}` : 'E papaguar'} · ${formatMoney(t.due ?? t.amount)}`,
       }));
     if (!annual.some((t) => t.season === season)) {
       list.push({

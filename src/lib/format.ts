@@ -81,8 +81,20 @@ export function initials(p: Pick<Person, 'firstName' | 'lastName'>): string {
   return `${p.firstName.charAt(0)}${p.lastName.charAt(0)}`.toUpperCase();
 }
 
-export function receiptNumber(n: number): string {
-  return `#${String(n).padStart(5, '0')}`;
+/** "#00012", or "" for a ticket that has no number yet (unpaid). */
+export function receiptNumber(n: number | undefined): string {
+  return n === undefined ? '' : `#${String(n).padStart(5, '0')}`;
+}
+
+/**
+ * The receipt title, one line per part: "Kisha e Shën Nikollit - Sallagrazhdë" prints as
+ * "Kisha e Shën Nikollit" and "Sallagrazhdë" on the next line.
+ */
+export function receiptTitleLines(organization: string): string[] {
+  return organization
+    .split(/\s+[-–—]\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
 }
 
 export function capitalize(s: string): string {

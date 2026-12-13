@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { api, type NewPaymentInput, type Snapshot } from '@/lib/api';
+import { api, type NewPaymentInput, type SeasonChange, type Snapshot } from '@/lib/api';
 import { seasonOf, seasonStart } from '@/lib/season';
 import type { Person, PersonInput, SeasonRecord, Settings, Ticket } from '@/lib/types';
 
@@ -61,6 +61,8 @@ type Actions = {
   removeReason: (reason: string) => Promise<void>;
   /** Starts the next season now (the Settings button). Returns the season year and how many tickets were created. */
   startSeason: () => Promise<{ season: number; created: number }>;
+  /** Makes `year` the current season; `from` is the current season shown on screen. */
+  changeSeason: (year: number, from: number) => Promise<SeasonChange>;
 };
 
 export type AppState = Data & Actions;
@@ -150,7 +152,7 @@ export const useStore = create<AppState>()(
         set((s) => ({
           people: [...s.people, person],
           tickets: createdTickets.reduce(upsert, s.tickets),
-          nextTicketNumber: Math.max(s.nextTicketNumber, ...createdTickets.map((t) => t.number + 1)),
+          nextTicketNumber: Math.max(s.nextTicketNumber, ...createdTickets.map((t) => (t.number ?? 0) + 1)),
         }));
         return person;
       },
@@ -177,7 +179,7 @@ export const useStore = create<AppState>()(
         });
         set((s) => ({
           tickets: upsert(s.tickets, ticket),
-          nextTicketNumber: Math.max(s.nextTicketNumber, ticket.number + 1),
+          nextTicketNumber: Math.max(s.nextTicketNumber, (ticket.number ?? 0) + 1),
         }));
         return ticket;
       },
@@ -233,6 +235,13 @@ export const useStore = create<AppState>()(
         // The new yearly tickets are created on the server; fetch them.
         await get().sync({ force: true });
         return { season: season.year, created: createdTickets };
+      },
+
+      changeSeason: async (year, from) => {
+        const result = await api.changeSeason(year, from);
+        // The server moved and created tickets; fetch them. The change is saved even if this fails.
+        await get().sync({ force: true }).catch(() => {});
+        return result;
       },
     }),
     {

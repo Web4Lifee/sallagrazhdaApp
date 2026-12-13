@@ -81,7 +81,7 @@ export default function TicketScreen() {
   const onDelete = async () => {
     const ok = await confirm({
       title: 'Të fshihet fletëpagesa?',
-      message: `${receiptNumber(ticket.number)} · ${formatMoney(ticket.amount)}. Ky veprim nuk kthehet mbrapsht.`,
+      message: `${[receiptNumber(ticket.number), formatMoney(ticket.amount)].filter(Boolean).join(' · ')}. Ky veprim nuk kthehet mbrapsht.`,
       confirmText: 'Fshij',
       destructive: true,
     });
@@ -101,7 +101,7 @@ export default function TicketScreen() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScreenHeader
         title="Fletëpagesa"
-        subtitle={receiptNumber(ticket.number)}
+        subtitle={receiptNumber(ticket.number) || 'Numri jepet kur paguhet'}
         right={<IconButton icon="trash" label="Fshij fletëpagesën" color={colors.danger} onPress={onDelete} />}
       />
       <ScrollView

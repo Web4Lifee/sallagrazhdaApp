@@ -65,7 +65,7 @@ export function ticketDate(t: Ticket): string {
 }
 
 export function sortTicketsByDate(tickets: Ticket[]): Ticket[] {
-  return [...tickets].sort((a, b) => ticketDate(b).localeCompare(ticketDate(a)) || b.number - a.number);
+  return [...tickets].sort((a, b) => ticketDate(b).localeCompare(ticketDate(a)) || (b.number ?? 0) - (a.number ?? 0));
 }
 
 export function recentPayments(people: Person[], tickets: Ticket[], count = 3) {

@@ -17,8 +17,11 @@ export type TicketStatus = 'paid' | 'unpaid';
 
 export type Ticket = {
   id: string;
-  /** Sequential receipt number shown on printed tickets. */
-  number: number;
+  /**
+   * Receipt number printed on the receipt, given by the server when the ticket is paid, so receipts
+   * are numbered in payment order. Unpaid tickets have none (unless they were paid once before).
+   */
+  number?: number;
   personId: string;
   kind: TicketKind;
   /** Season start year, e.g. 2027 means Oct 2027 – Sep 2028. */
